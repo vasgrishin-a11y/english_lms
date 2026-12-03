@@ -682,6 +682,64 @@
     ctx.restore();
   }
 
+  /* Маленькие ботинки и лезвия отдельно от мордочки: их видно даже в
+     невысокой шапке, а на обратном пути они зеркально разворачиваются. */
+  function drawSkates(ctx, x, y, size, facing, t, opacity) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(facing * size, size);
+    ctx.globalAlpha = opacity;
+    var stride = Math.sin(t / 240);
+
+    function skate(x, lift, color) {
+      ctx.save();
+      ctx.translate(x, -lift);
+      // Лезвие с загнутым носком и двумя стойками.
+      ctx.strokeStyle = "#526f82";
+      ctx.lineWidth = 0.026;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(-0.065, 0.075);
+      ctx.lineTo(-0.065, 0.12);
+      ctx.moveTo(0.075, 0.075);
+      ctx.lineTo(0.075, 0.12);
+      ctx.moveTo(-0.105, 0.12);
+      ctx.quadraticCurveTo(0.02, 0.145, 0.13, 0.12);
+      ctx.quadraticCurveTo(0.155, 0.115, 0.16, 0.085);
+      ctx.stroke();
+      // Тёплый ботинок, светлая манжета и шнурки.
+      ctx.fillStyle = color;
+      ctx.strokeStyle = "#426471";
+      ctx.lineWidth = 0.018;
+      ctx.beginPath();
+      ctx.moveTo(-0.09, -0.015);
+      ctx.lineTo(0.035, -0.015);
+      ctx.lineTo(0.05, 0.045);
+      ctx.quadraticCurveTo(0.125, 0.04, 0.125, 0.075);
+      ctx.quadraticCurveTo(0.125, 0.095, 0.09, 0.095);
+      ctx.lineTo(-0.09, 0.095);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#e9f4f3";
+      ctx.fillRect(-0.09, -0.015, 0.125, 0.025);
+      ctx.strokeStyle = "#e9f4f3";
+      ctx.lineWidth = 0.014;
+      ctx.beginPath();
+      ctx.moveTo(-0.025, 0.025);
+      ctx.lineTo(0.03, 0.025);
+      ctx.moveTo(-0.025, 0.05);
+      ctx.lineTo(0.04, 0.05);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    skate(-0.12 - stride * 0.035, Math.max(0, stride) * 0.025, "#77aeb1");
+    skate(0.12 + stride * 0.035, Math.max(0, -stride) * 0.025, "#438d91");
+    ctx.restore();
+  }
+
   /* ── Сюжет ─────────────────────────────────────────────── */
 
   var CYCLE = 56000;
@@ -938,6 +996,7 @@
       var petX = state.x * (w - size) + noiseX;
       var petY = h - size - (h - groundY) * 0.42 - bounce;
       var glide = state.pose === "swim" && cfg.frozen;
+      var skateOpacity = 0;
       if (state.pose === "swim") {
         if (glide) {
           /* Лёд: плавно выезжаем на каток и так же мягко сходим с него */
@@ -947,6 +1006,9 @@
           var edge = Math.min(1, Math.min(legK, 1 - legK) / 0.18);
           var ease = edge * edge * (3 - 2 * edge);
           petY += (lakeTop - size + Math.max(1, h * 0.02) - petY) * ease;
+          // Освобождаем место под коньки, оставляя лезвия у поверхности льда.
+          petY -= size * 0.14 * ease;
+          skateOpacity = ease;
         } else {
           petY += h * 0.12;
         }
@@ -976,11 +1038,15 @@
       }
       ctx.restore();
 
+      if (glide) {
+        drawSkates(ctx, petX + size / 2, petY + size, size, state.facing, t, skateOpacity);
+      }
+
       if (glide && !reduced) {
         /* Ледяные искры из-под коньков */
         for (var sp = 0; sp < 3; sp += 1) {
           var sx = petX + size / 2 - state.facing * (size * 0.3 + sp * 7 + ((t / 90) % 7));
-          var sy = petY + size * 0.9 + (sp % 2) * 1.6;
+          var sy = petY + size * 1.12 + (sp % 2) * 1.6;
           drawSparkle(ctx, sx, sy, 1.6 + (sp % 2) * 0.5, 0.5 + 0.3 * Math.sin(t / 230 + sp * 2.1));
         }
       }

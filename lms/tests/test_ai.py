@@ -214,9 +214,7 @@ class OfflineParsingTests(LMSCase):
                         "topics": [
                             {
                                 "title": "Тема",
-                                "assignments": [
-                                    {"title": "Чтение", "description": description}
-                                ],
+                                "assignments": [{"title": "Чтение", "description": description}],
                             }
                         ],
                     }
