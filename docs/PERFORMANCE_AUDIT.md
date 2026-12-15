@@ -287,7 +287,7 @@ CLS и TBT в headless‑прогоне остались 0; long tasks >50 мс 
 6. **Журнал оценок: страницы учеников и компактные клетки.** `gradebook_students()` +
    `Paginator` по `LMS_PAGE_SIZE`, `gradebook(..., students=page.object_list)` считает
    только строки страницы; ссылка разбора, подпись статуса и цвет плашки готовятся в
-   `gradebook()` вместо `{% url %}`/фильтров в шаблоне; пустая и «без оценки» клетки
+   `gradebook()` вместо {% raw %}`{% url %}`{% endraw %}/фильтров в шаблоне; пустая и «без оценки» клетки
    рисуются CSS (`.grade-col.is-pending`, `.is-not-assigned`) вместо `<span>` с `title`
    на каждую; легенда вынесена в `<caption>`. Выгрузка XLSX осталась полной матрицы.
 7. **Экран сроков режет список в базе** (`lms/views_student.py`, `UPCOMING_LIMIT`),
