@@ -51,3 +51,4 @@ node_modules/
 # Local dev DB created for live preview
 dev.sqlite3
 var/loadtest/
+.venv312/
