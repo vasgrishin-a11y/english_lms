@@ -40,6 +40,12 @@ def _wav_file(name="clip.wav"):
     return SimpleUploadedFile(name, stream.getvalue(), "audio/wav")
 
 
+def _webm_file(name="clip.webm"):
+    """Минимальный WebM-контейнер: EBML-магия + DocType «webm», как у MediaRecorder."""
+    header = b"\x1a\x45\xdf\xa3" + b"\x42\x82\x84\x4d\x4f\x53\x57webm" + b"\x00" * 32
+    return SimpleUploadedFile(name, header, "audio/webm")
+
+
 class WordCountFilterTests(SimpleTestCase):
     def test_counts_whitespace_separated_words(self):
         self.assertEqual(word_count("One two three"), 3)
@@ -205,6 +211,77 @@ class MultiAudioCommentTests(LMSCase):
         self.assertEqual(feedback.audio_comments.count(), 2)
         orders = list(feedback.audio_comments.order_by("order").values_list("order", flat=True))
         self.assertEqual(orders, [0, 1])
+
+    def test_teacher_can_attach_browser_recorder_webm_comment(self):
+        """MediaRecorder в браузере отдаёт audio/webm — такой файл обязан сохраниться."""
+        attempt = self.submit()
+        response = self.teacher_client.post(
+            reverse("teacher_submission_review", args=[attempt.pk]),
+            {
+                "expected_version": attempt.version,
+                "expected_review_revision": attempt.review_revision,
+                "grade": 80,
+                "comment": "Общий комментарий",
+                "decision": "checked",
+                "remove_audio_comment_ids": "",
+                "audio_comments": [_webm_file("clip.webm")],
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        feedback = Feedback.objects.get(submission=attempt)
+        self.assertEqual(feedback.audio_comments.count(), 1)
+        clip = feedback.audio_comments.first()
+        self.assertTrue(clip.audio.name.endswith(".webm"))
+        # Ученик может прослушать запись: приватная выдача и превью работают.
+        self.assertEqual(self.student_client.get(f"/preview/{clip.audio.name}").status_code, 200)
+        self.assertEqual(self.student_client.get(f"/files/{clip.audio.name}").status_code, 200)
+
+    def test_legacy_single_audio_comment_accepts_webm(self):
+        attempt = self.submit()
+        feedback = self.review(attempt, grade=80, audio_comment=_webm_file("legacy.webm"))
+        self.assertTrue(feedback.audio_comment.name.endswith(".webm"))
+
+    def test_fake_webm_is_rejected_by_model_validator(self):
+        """Поддельный webm (не EBML) не проходит валидатор модели."""
+        from django.core.exceptions import ValidationError
+
+        from lms.validators import validate_upload
+
+        fake = SimpleUploadedFile("fake.webm", b"%PDF-1.7 not really webm" * 8, "audio/webm")
+        with self.assertRaises(ValidationError):
+            validate_upload(fake)
+        attempt = self.submit()
+        feedback = self.review(attempt, grade=80)
+        clip = FeedbackAudioComment(feedback=feedback, audio=fake, order=0)
+        with self.assertRaises(ValidationError):
+            clip.full_clean()
+
+    def test_bad_audio_comment_does_not_erase_valid_ones(self):
+        """Бракованная запись не должна ронять всю проверку и стирать старые комментарии."""
+        attempt = self.submit()
+        feedback = self.review(attempt, grade=80)
+        good = FeedbackAudioComment.objects.create(
+            feedback=feedback, audio=_wav_file("keep.wav"), order=0
+        )
+        attempt.refresh_from_db()
+        response = self.teacher_client.post(
+            reverse("teacher_submission_review", args=[attempt.pk]),
+            {
+                "expected_version": attempt.version,
+                "expected_review_revision": attempt.review_revision,
+                "grade": 90,
+                "comment": "Общий комментарий",
+                "decision": "checked",
+                "remove_audio_comment_ids": "",
+                "audio_comments": [_webm_file("clip.webm"), _wav_file("extra.wav")],
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        feedback.refresh_from_db()
+        self.assertEqual(feedback.grade, 90)
+        # Валидные записи на месте: ни старая, ни новые не потеряны.
+        self.assertTrue(feedback.audio_comments.filter(pk=good.pk).exists())
+        self.assertEqual(feedback.audio_comments.count(), 3)
 
     def test_teacher_can_remove_one_of_several_existing_audio_comments(self):
         attempt = self.submit()

@@ -56,6 +56,7 @@ AUDIO_TYPES = {
     ".m4a": "audio/mp4",
     ".aac": "audio/aac",
     ".ogg": "audio/ogg",
+    ".webm": "audio/webm",
 }
 PREVIEW_TYPES = {**IMAGE_TYPES, **AUDIO_TYPES}
 #: Magic-байты только для картинок. Аудио проверяется через mutagen
