@@ -19,7 +19,6 @@
         <button type="button" class="btn btn-secondary btn-sm" data-class-focus-exit hidden>{% icon "arrow-left" "icon icon-sm" %}Все классы</button>
         <a class="btn btn-secondary btn-sm" href="{% url 'teacher_curriculum_export' %}" title="{% t 'Выгрузить все материалы на компьютер' %}">{% icon "download" %}{% t "Выгрузить всё" %}</a>
         <a class="btn btn-secondary btn-sm" href="{% url 'teacher_curriculum_backup' %}" title="{% t 'Загрузить материалы из бэкапа' %}">{% icon "upload" %}{% t "Загрузить" %}</a>
-        <a class="btn btn-secondary btn-sm" href="{% url 'teacher_library' %}">{% icon "database" %}{% t "Библиотека" %}</a>
         <a class="btn btn-ghost btn-sm" href="{% url 'teacher_archive' %}">{% icon "archive" %}{% t "Архив" %}</a>
         <a class="btn btn-secondary btn-sm" href="{% url 'teacher_ai' %}">{% icon "sparkles" %}{% t "ИИ-помощник" %}</a>
         <a class="btn btn-sm" href="{% url 'teacher_block_new' %}">{% icon "plus" %}Новый класс</a>
@@ -253,7 +252,6 @@
             <p><a class="btn btn-secondary" href="{% url 'teacher_ai' %}">{% icon "sparkles" %}Собрать класс из файла</a></p>
             <div class="row row-tight">
                 <a class="btn" href="{% url 'teacher_block_new' %}">Создать класс</a>
-                <a class="btn btn-secondary" href="{% url 'teacher_library' %}">{% icon "database" %}Взять готовый курс</a>
             </div>
         </div>
     </div>

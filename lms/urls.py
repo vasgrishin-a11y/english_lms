@@ -114,12 +114,6 @@ urlpatterns = [
         views_teacher.archive_item,
         name="teacher_archive_item",
     ),
-    path("teacher/library/", views_teacher.library, name="teacher_library"),
-    path(
-        "teacher/library/<slug:slug>/import/",
-        views_teacher.library_import,
-        name="teacher_library_import",
-    ),
     path("teacher/curriculum/blocks/new/", views_teacher.block_form, name="teacher_block_new"),
     path(
         "teacher/curriculum/blocks/<int:pk>/", views_teacher.block_form, name="teacher_block_edit"

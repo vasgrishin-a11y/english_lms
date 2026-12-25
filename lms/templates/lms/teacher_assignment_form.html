@@ -69,7 +69,7 @@
                     {% endfor %}
                     <p class="tiny muted mb-0" data-preset-hint aria-live="polite"></p>
                     <noscript>
-                        <p class="tiny muted mb-0">Шаблоны подставляются скриптом: включите JavaScript или скопируйте условия из библиотеки курсов.</p>
+                        <p class="tiny muted mb-0">Шаблоны подставляются скриптом: включите JavaScript или заполните поля вручную.</p>
                     </noscript>
                     {{ preset_payload|json_script:"assignment-presets" }}
                     {{ skill_ids|json_script:"assignment-skill-ids" }}

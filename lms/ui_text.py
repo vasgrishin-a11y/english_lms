@@ -54,8 +54,6 @@ TEXTS_EN = {
     "К заданиям": "To assignments",
     "К курсу": "To course",
     "К очереди": "To review queue",
-    "Библиотека": "Library",
-    "Из библиотеки": "From library",
     "Журнал": "Gradebook",
     "Карточки": "Flashcards",
     "Задание": "Assignment",
