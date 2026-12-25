@@ -76,10 +76,8 @@ from .library import (
     assignment_preset_groups,
     block_suggestion_groups,
     card_preset_groups,
-    course_pack_groups,
     create_cards_from_preset,
     get_card_preset,
-    import_course_pack,
     topic_suggestion_groups,
 )
 from .models import (
@@ -1106,46 +1104,6 @@ def _reorder(siblings, obj, direction):
 
 @teacher_required
 @require_GET
-def library(request):
-    """Библиотека готовых курсов: наборы «блоки → темы → задания» одним действием."""
-    return render(
-        request,
-        "lms/teacher_library.html",
-        {"pack_groups": course_pack_groups(), "workspace": "curriculum"},
-    )
-
-
-@teacher_required
-@require_POST
-def library_import(request, slug):
-    """Скопировать набор в курс. Задания попадают в черновики, дубликаты пропускаются."""
-    try:
-        result = import_course_pack(slug)
-    except LookupError:
-        raise Http404("Неизвестный набор библиотеки")
-    created, skipped = result["created"], result["skipped"]
-    parts = [
-        f"классов {created['blocks']}",
-        f"тем {created['topics']}",
-        f"заданий {created['assignments']}",
-    ]
-    if created["questions"]:
-        parts.append(f"вопросов {created['questions']}")
-    if created["cards"]:
-        parts.append(f"карточек {created['cards']}")
-    message = (
-        "Добавлено в курс: "
-        + ", ".join(parts)
-        + ". Задания созданы черновиками — проверьте и опубликуйте."
-    )
-    skipped_total = sum(skipped.values())
-    if skipped_total:
-        message += f" Пропущено дубликатов: {skipped_total}."
-    messages.success(request, message)
-    logger.info("Library pack %s imported by user %s: %s", slug, request.user.pk, created)
-    return redirect("teacher_curriculum")
-
-
 @teacher_required
 @require_GET
 def archive(request):
