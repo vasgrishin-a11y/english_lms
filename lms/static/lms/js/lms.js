@@ -1494,34 +1494,165 @@
     });
   }
 
-  /* ── Форма пункта: поля по типу ───────────────────────────
+  /* ── Этапы создания задания: полоса шагов над формой ──────
+   * Показывает порядок шагов, отмечает заполненные галочкой, подсвечивает
+   * текущий при прокрутке и называет следующий незаполненный шаг. Аудитория,
+   * параметры и материалы помечены необязательными: с ними или без них форма
+   * сохраняется, поэтому учитель понимает, что минимальный путь — 1 → 2 → 6.
+   */
+  function assignmentSteps() {
+    var bar = document.querySelector("[data-steps]");
+    var form = document.getElementById("assignment-form");
+    if (!bar || !form || bar.dataset.stepsReady === "1") return;
+    bar.dataset.stepsReady = "1";
+    var links = Array.prototype.slice.call(bar.querySelectorAll("[data-step]"));
+    if (!links.length) return;
+    var hint = bar.querySelector("[data-steps-hint]");
+
+    var section = function (link) {
+      return document.getElementById(link.getAttribute("data-step"));
+    };
+    var stepLabel = function (link) {
+      return link.textContent.replace(/^[0-9✓]/, "").trim();
+    };
+    var hasErrors = function (sec) {
+      return !!sec.querySelector(".errorlist, .field-error");
+    };
+    var isFilled = function (link) {
+      var id = link.getAttribute("data-step");
+      if (id === "step-type") {
+        return !!form.querySelector('input[name="assignment_type"]:checked');
+      }
+      if (id === "step-main") {
+        var title = form.querySelector('input[name="title"]');
+        var description = form.querySelector('textarea[name="description"]');
+        return !!(title && title.value.trim() && description && description.value.trim());
+      }
+      if (id === "step-audience") {
+        return !!form.querySelector(
+          'input[name="groups"]:checked, input[name="assigned_students"]:checked'
+        );
+      }
+      // Публикация: статус всегда выбран — шаг-действие, не заполнение.
+      return id === "step-publish";
+    };
+
+    var render = function () {
+      var firstIncomplete = null;
+      links.forEach(function (link, index) {
+        var sec = section(link);
+        if (!sec) return;
+        var optional = link.getAttribute("data-optional") === "1";
+        var done = isFilled(link);
+        var num = link.querySelector("[data-step-num]");
+        if (num) num.textContent = done ? "✓" : String(index + 1);
+        link.classList.toggle("is-done", done);
+        link.classList.toggle("is-optional", optional && !done);
+        link.classList.toggle("is-error", hasErrors(sec));
+        if (!done && !optional && !firstIncomplete && !hasErrors(sec)) {
+          firstIncomplete = link;
+        }
+      });
+      var currentId = null;
+      links.forEach(function (link) {
+        var sec = section(link);
+        if (sec && sec.getBoundingClientRect().top <= 120) {
+          currentId = link.getAttribute("data-step");
+        }
+      });
+      if (!currentId && links[0]) currentId = links[0].getAttribute("data-step");
+      links.forEach(function (link) {
+        link.classList.toggle("is-current", link.getAttribute("data-step") === currentId);
+      });
+      if (hint) {
+        var errored = links.filter(function (link) {
+          var sec = section(link);
+          return sec && hasErrors(sec);
+        });
+        if (errored.length) {
+          hint.textContent = "Исправьте ошибки в шаге: " + errored.map(stepLabel).join(", ");
+        } else if (firstIncomplete) {
+          hint.textContent = "Следующий шаг — " + stepLabel(firstIncomplete);
+        } else {
+          hint.textContent =
+            "Главное заполнено: можно сохранять. Кому доступно, параметры и материалы — необязательные шаги.";
+        }
+      }
+    };
+
+    form.addEventListener("input", render);
+    form.addEventListener("change", render);
+    window.addEventListener("scroll", render, { passive: true });
+    render();
+  }
+
+  /* ── Форма пункта: поля по типу + образец заполнения ───────
    * Лимит записи нужен только голосовому пункту, варианты ответа —
    * только пунктам с автопроверкой. Скрытые поля не очищаются: сервер
    * сам обнуляет лишнее, а преподаватель не теряет набранное при смене типа.
+   *
+   * При выборе типа в пустые поля «Вопрос» и «Правильный ответ и варианты»
+   * подставляется образец (QUESTION_EXAMPLES из формы): преподаватель видит
+   * заполненный пример, стирает его и заполняет по аналогии. Набранный
+   * вручную текст не перезаписывается; прежний образец заменяется новым
+   * при смене типа. Подсказка под полем вариантов меняется вместе с типом.
    */
   function questionKindForms(root) {
     var scope = root && root.querySelectorAll ? root : document;
-    Array.prototype.forEach.call(scope.querySelectorAll("select[name=kind]"), function (select) {
-      var form = select.form;
-      if (!form || select.dataset.kindReady === "1") return;
-      select.dataset.kindReady = "1";
-      var wrap = function (name) {
-        var field = form.querySelector("[name^='" + name + "']");
-        return field ? field.closest(".form-field") : null;
-      };
-      var limit = wrap("recording_limit_seconds");
-      var choices = wrap("choices_text");
-      var hint = document.getElementById("cloze-hint");
-      var update = function () {
-        var kind = select.value;
-        var manual = kind === "text" || kind === "voice";
-        if (limit) limit.classList.toggle("hidden", kind !== "voice");
-        if (choices) choices.classList.toggle("hidden", manual);
-        if (hint) hint.hidden = kind !== "cloze";
-      };
-      select.addEventListener("change", update);
-      update();
-    });
+    var examples = null;
+    var payload = document.getElementById("question-examples");
+    if (payload) {
+      try {
+        examples = JSON.parse(payload.textContent);
+      } catch (error) {
+        examples = null;
+      }
+    }
+    Array.prototype.forEach.call(
+      scope.querySelectorAll('select[name="kind"], select[name$="-kind"]'),
+      function (select) {
+        var form = select.form;
+        if (!form || select.dataset.kindReady === "1") return;
+        select.dataset.kindReady = "1";
+        // Быстрый редактор доски использует префиксы полей: question-3-kind
+        // задаёт базу "question-3-" для поиска текста и вариантов пункта.
+        var base = select.name === "kind" ? "" : select.name.slice(0, -"kind".length);
+        var field = function (name) {
+          return form.querySelector('[name="' + base + name + '"]');
+        };
+        var wrap = function (name) {
+          var el = field(name);
+          return el ? el.closest(".form-field") : null;
+        };
+        var text = field("text");
+        var choices = field("choices_text");
+        var limit = wrap("recording_limit_seconds");
+        var choicesWrap = wrap("choices_text");
+        var hint = document.getElementById("cloze-hint");
+        var help = document.getElementById("id_" + base + "choices_text_helptext");
+        var applyExample = function (el, value) {
+          if (!el || !value) return;
+          if (!el.value || el.value === el.dataset.exampleApplied) {
+            el.value = value;
+            el.dataset.exampleApplied = value;
+          }
+        };
+        var update = function () {
+          var kind = select.value;
+          var manual = kind === "text" || kind === "voice";
+          if (limit) limit.classList.toggle("hidden", kind !== "voice");
+          if (choicesWrap) choicesWrap.classList.toggle("hidden", manual);
+          if (hint) hint.hidden = kind !== "cloze";
+          if (examples && examples[kind]) {
+            if (help) help.textContent = examples[kind].hint;
+            applyExample(text, examples[kind].text);
+            if (!manual) applyExample(choices, examples[kind].choices);
+          }
+        };
+        select.addEventListener("change", update);
+        update();
+      }
+    );
   }
 
   /* ── Текст с пропусками: ширина поля по ответу ─────────────
@@ -3753,6 +3884,7 @@
     cardPresetFill();
     presetLevelFilter();
     assignmentTypeForm();
+    assignmentSteps();
     typeahead();
     uploadDropzones();
     pasteUploads();

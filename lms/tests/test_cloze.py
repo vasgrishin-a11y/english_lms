@@ -6,6 +6,7 @@
 """
 
 import io
+import re
 import zipfile
 
 from django.utils import timezone
@@ -420,7 +421,10 @@ class ClozeTeacherViewsTests(LMSCase):
     def page(self, path):
         response = self.teacher_client.get(path)
         self.assertEqual(response.status_code, 200)
-        return response.content.decode()
+        html = response.content.decode()
+        # Скрытые data-полезные нагрузки (json_script с образцами заполнения
+        # пунктов) не считаются отображением: их текст не виден на странице.
+        return re.sub(r"<script[^>]*>.*?</script>", "", html, flags=re.S)
 
     def test_questions_page_shows_blank_instead_of_marker(self):
         html = self.page(f"/teacher/curriculum/assignments/{self.quiz.pk}/questions/")

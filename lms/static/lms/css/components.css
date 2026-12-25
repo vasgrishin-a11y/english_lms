@@ -5669,3 +5669,103 @@ ul.audience-exclusions label:has(input:checked) {
     color: var(--text-subtle);
     font-weight: 500;
 }
+
+/* ── Этапы создания задания: полоса шагов над формой ─────── */
+.steps-bar {
+    position: sticky;
+    top: 8px;
+    z-index: 6;
+    background: var(--surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 10px 14px 8px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 10px rgba(42, 46, 53, 0.06);
+}
+
+.steps-bar .steps-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.steps-bar .step-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-decoration: none;
+    border: 1px solid transparent;
+}
+
+.steps-bar .step-link:hover {
+    background: var(--surface-sunken);
+    color: var(--text);
+}
+
+.steps-bar .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--surface-sunken);
+    border: 1px solid var(--border-strong);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-subtle);
+}
+
+.steps-bar .step-link.is-current {
+    background: var(--accent-tint);
+    border-color: var(--accent-300);
+    color: var(--accent-700);
+}
+
+.steps-bar .step-link.is-current .step-num {
+    background: var(--accent-700);
+    border-color: var(--accent-700);
+    color: var(--on-accent);
+}
+
+.steps-bar .step-link.is-done {
+    color: var(--text);
+}
+
+.steps-bar .step-link.is-done .step-num {
+    background: var(--accent-100);
+    border-color: var(--accent-300);
+    color: var(--accent-700);
+}
+
+.steps-bar .step-link.is-optional {
+    opacity: 0.8;
+}
+
+.steps-bar .step-link.is-error {
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+    color: var(--danger-ink);
+}
+
+.steps-bar .step-link.is-error .step-num {
+    background: var(--danger-border);
+    border-color: var(--danger-ink);
+    color: var(--danger-ink);
+}
+
+.steps-bar .steps-hint {
+    margin: 6px 0 0;
+}
+
+[id^="step-"] {
+    scroll-margin-top: 76px;
+}

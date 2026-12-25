@@ -56,6 +56,7 @@ from .curriculum import (
 )
 from .decorators import get_user_role, teacher_required
 from .forms import (
+    QUESTION_EXAMPLES,
     AssignmentForm,
     AssignmentQuickForm,
     BlockForm,
@@ -2159,7 +2160,11 @@ def assignment_quick_editor(request, pk):
     return render(
         request,
         "lms/parts/assignment_quick_editor.html",
-        {"assignment": assignment, "topic": assignment.topic},
+        {
+            "assignment": assignment,
+            "topic": assignment.topic,
+            "question_examples": QUESTION_EXAMPLES,
+        },
     )
 
 
@@ -2430,6 +2435,7 @@ def questions(request, pk):
         "assignment": assignment,
         "questions": items,
         "form": form,
+        "question_examples": QUESTION_EXAMPLES,
         "total_points": sum(item.points for item in items),
         "workspace": "curriculum",
     }
@@ -2620,6 +2626,7 @@ def question_form(request, pk):
             "form": form,
             "question": question,
             "assignment": question.assignment,
+            "question_examples": QUESTION_EXAMPLES,
             "workspace": "curriculum",
         },
     )
