@@ -883,7 +883,80 @@ class AssignmentQuickForm(forms.ModelForm):
         enable_paste_uploads(self, upload="new_attachments")
 
 
+#: Образцы заполнения пунктов по типу: подставляются в форму при выборе типа,
+#: пока учитель не начал печатать свой текст (или пока в поле стоит прежний
+#: образец). Каждый образец проходит ту же валидацию, что и реальный пункт, —
+#: это проверено тестами, поэтому учитель может стереть часть и заполнить
+#: по аналогии, не боясь сломать формат.
+QUESTION_EXAMPLES = {
+    Question.Kind.MCQ: {
+        "text": "Choose the correct option.\n\nShe ___ to school by bus every day.",
+        "choices": "*goes\ngo\nis going",
+        "hint": "По одному варианту на строку, верный — со звёздочкой в начале: *goes. Минимум два варианта.",
+    },
+    Question.Kind.MULTI: {
+        "text": "Choose ALL correct answers.\n\nWhich words describe weather?",
+        "choices": "*sunny\n*cloudy\na chair\nrainy",
+        "hint": "Как «один ответ», но верных вариантов несколько — звёздочка у каждого из них.",
+    },
+    Question.Kind.GAP: {
+        "text": "Write the missing word.\n\nMy brother ___ football on Saturdays.",
+        "choices": "plays",
+        "hint": "Каждая строка — принимаемый ответ (все они верные). Варианты одного слова через « / »: color / colour.",
+    },
+    Question.Kind.CLOZE: {
+        "text": "Put the verbs in the correct form.\n\nYesterday Anna [[1]] (go) to the park, but she ___ (not / see) her friends.",
+        "choices": "went\ndidn't see / did not see",
+        "hint": "В тексте пропуски [[1]], [[2]] или ___; ниже — по строке на пропуск в том же порядке, варианты через « / ».",
+    },
+    Question.Kind.MATCH: {
+        "text": "Match the words with their meanings.",
+        "choices": "to book | бронировать\na flight | рейс\nluggage | багаж",
+        "hint": "Пары через вертикальную черту: слово | перевод или значение.",
+    },
+    Question.Kind.SORT: {
+        "text": "Sort the words into the correct columns.",
+        "choices": "an apple | Food\na dog | Animals\na banana | Food\na cat | Animals",
+        "hint": "Пары «элемент | колонка». Название колонки — справа; нужно минимум две разные колонки.",
+    },
+    Question.Kind.ORDER: {
+        "text": "Put the words in the correct order to make a sentence.",
+        "choices": "She\ndoesn't\nlike\ncoffee",
+        "hint": "Слова в правильном порядке, по одному на строку — ученик соберёт их наоборот.",
+    },
+    Question.Kind.SPELL: {
+        "text": "Listen and spell the word: you fly in it.",
+        "choices": "aeroplane",
+        "hint": "Одна строка — слово, которое ученик соберёт из перемешанных букв.",
+    },
+    Question.Kind.TEXT: {
+        "text": "Describe your last weekend in 5–7 sentences. Mention where you went, who you were with and one thing you enjoyed.",
+        "choices": "",
+        "hint": "Поле вариантов не нужно: свободный ответ проверяете вы сами.",
+    },
+    Question.Kind.VOICE: {
+        "text": "Record your answer (about 60 seconds): describe the picture. What is happening? What are the people wearing?",
+        "choices": "",
+        "hint": "Поле вариантов не нужно: голосовой ответ проверяете вы сами. Лимит записи настраивается рядом.",
+    },
+}
+
+
 class QuestionForm(forms.ModelForm):
+    choices_text = forms.CharField(
+        label="Правильный ответ и варианты",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 6}),
+        help_text=(
+            "По одному варианту на строку. Правильный ответ отметьте звёздочкой в начале строки: "
+            "*London. Для «вписать ответ» — все допустимые варианты, по одному на строку "
+            "(don't / do not). Для «текста с пропусками» — строка на пропуск, варианты через "
+            "« / »: have gone / went. Для «соответствия» и «сортировки» пишите пары через "
+            "вертикальную черту: to book | бронировать (для сортировки справа — название колонки). "
+            "Для «предложения из слов» перечислите слова в правильном порядке, по одному на строку. "
+            "Для свободного и голосового ответа поле не нужно — такие пункты проверяете вы."
+        ),
+    )
     choices_text = forms.CharField(
         label="Правильный ответ и варианты",
         required=False,

@@ -27,7 +27,20 @@
                 {% csrf_token %}
                 <input type="hidden" name="skills_manual" id="id_skills_manual" value="{{ request.POST.skills_manual|default:'' }}">
 
-                <fieldset class="form-section">
+                <nav class="steps-bar" data-steps aria-label="Этапы создания задания">
+                    <ol class="steps-list">
+                        <li><a class="step-link" href="#step-type" data-step="step-type"><span class="step-num" data-step-num aria-hidden="true">1</span>Тип</a></li>
+                        <li><a class="step-link" href="#step-main" data-step="step-main"><span class="step-num" data-step-num aria-hidden="true">2</span>Название и условия</a></li>
+                        <li><a class="step-link" href="#step-audience" data-step="step-audience" data-optional="1"><span class="step-num" data-step-num aria-hidden="true">3</span>Кому доступно</a></li>
+                        <li><a class="step-link" href="#step-params" data-step="step-params" data-optional="1"><span class="step-num" data-step-num aria-hidden="true">4</span>Параметры</a></li>
+                        <li><a class="step-link" href="#step-materials" data-step="step-materials" data-optional="1"><span class="step-num" data-step-num aria-hidden="true">5</span>Материалы</a></li>
+                        <li><a class="step-link" href="#step-publish" data-step="step-publish"><span class="step-num" data-step-num aria-hidden="true">6</span>Публикация</a></li>
+                    </ol>
+                    <p class="steps-hint tiny muted" data-steps-hint aria-live="polite"></p>
+                    <noscript><p class="steps-hint tiny muted">Порядок шагов: тип &rarr; название и условия &rarr; кому доступно &rarr; параметры &rarr; материалы &rarr; публикация. Обязательны тип, название и условия — остальное можно оставить как есть.</p></noscript>
+                </nav>
+
+                <fieldset class="form-section" id="step-type">
                     <legend>{% icon "layers" %}Тип задания</legend>
                     <p class="help-text">Сначала выберите, как ученик сдаёт работу. Навыки подставятся автоматически — их можно заменить.</p>
                     <div class="type-cards{% if form.assignment_type.errors %} field-error{% endif %}">
@@ -52,12 +65,12 @@
 
                 <fieldset class="form-section">
                     <legend>{% icon "sparkles" %}Быстрые шаблоны заданий</legend>
-                    <p class="help-text">Выберите формат — заголовок, условия, тип сдачи и баллы подставятся в форму. Всё можно отредактировать перед сохранением.</p>
+                    <p class="help-text">Сначала выберите тип задания выше: здесь останутся только шаблоны для этого типа, остальные будут недоступны. Заголовок, условия, тип сдачи и баллы выбранного шаблона подставятся в форму — всё можно отредактировать перед сохранением.</p>
                     {% for group in preset_groups %}
-                        <p class="preset-topic">{% if group.kind == 'exam' %}Экзамены · {{ group.label }}{% else %}{{ group.label }}{% endif %}</p>
-                        <div class="preset-grid">
+                        <p class="preset-topic" data-preset-group-heading>{% if group.kind == 'exam' %}Экзамены · {{ group.label }}{% else %}{{ group.label }}{% endif %}</p>
+                        <div class="preset-grid" data-preset-type-group>
                             {% for preset in group.items %}
-                                <button type="button" class="preset-card" data-preset="{{ preset.id }}">
+                                <button type="button" class="preset-card" data-preset="{{ preset.id }}" data-preset-type="{{ preset.fields.assignment_type }}">
                                     <span class="preset-icon">{% icon preset.icon "icon" %}</span>
                                     <span class="preset-text">
                                         <span class="preset-label">{{ preset.label }}</span>
@@ -67,6 +80,8 @@
                             {% endfor %}
                         </div>
                     {% endfor %}
+                    <p class="callout" data-preset-empty hidden>Для выбранного типа быстрых шаблонов пока нет — заполните форму вручную или выберите другой тип задания выше.</p>
+                    <p class="tiny muted" data-preset-filter-hint aria-live="polite"></p>
                     <p class="tiny muted mb-0" data-preset-hint aria-live="polite"></p>
                     <noscript>
                         <p class="tiny muted mb-0">Шаблоны подставляются скриптом: включите JavaScript или заполните поля вручную.</p>
@@ -76,7 +91,7 @@
                     {{ skills_by_type|json_script:"assignment-skills-by-type" }}
                 </fieldset>
 
-                <div class="form-section assignment-body" data-assignment-body>
+                <div class="form-section assignment-body" data-assignment-body id="step-main">
                     <h2 class="section-title">{% icon "file-text" %}Основная информация</h2>
                     <div class="form-grid">
                         <div class="form-field form-field-wide{% if form.topic.errors %} field-error{% endif %}">
@@ -113,9 +128,12 @@
                     </div>
                 </div>
 
+                <div id="step-audience">
                 {% include "lms/parts/audience_fields.html" with groups_field=form.groups students_field=form.assigned_students excluded_groups_field=form.excluded_groups excluded_students_field=form.excluded_students %}
+                </div>
 
-                <div class="form-section">
+
+                <div class="form-section" id="step-params">
                     <h2 class="section-title">{% icon "settings" %}Параметры задания</h2>
                     <div class="form-grid">
                         <div class="form-field form-field-wide{% if form.skills.errors %} field-error{% endif %}">
@@ -179,7 +197,7 @@
                     </div>
                 </div>
 
-                <div class="form-section" data-materials-section>
+                <div class="form-section" data-materials-section id="step-materials">
                     <h2 class="section-title">{% icon "upload" %}Материалы</h2>
                     <p class="help-text">Файл, картинка или аудио по теме — ученик увидит их на странице задания любого типа. Необязательно. Можно перетащить или вставить скриншот Ctrl+V.</p>
                     <p class="help-text" data-show-types="audio">Для аудио ученик прикрепит запись. Можно дать образец произношения.</p>
@@ -237,7 +255,7 @@
                     </div>
                 </div>
 
-                <div class="form-section">
+                <div class="form-section" id="step-publish">
                     <h2 class="section-title">{% icon "send" %}Публикация</h2>
                     <div class="form-field{% if form.status.errors %} field-error{% endif %}">
                         <label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>

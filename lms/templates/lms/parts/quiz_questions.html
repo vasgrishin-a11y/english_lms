@@ -1,5 +1,6 @@
 {% load lms_tags %}
 <div id="quiz-editor" class="quiz-editor">
+    {% if question_examples %}{{ question_examples|json_script:"question-examples" }}{% endif %}
     <section class="card">
         <div class="card-head">
             <h2 class="card-title">{% icon "list" %}Вопросы теста</h2>

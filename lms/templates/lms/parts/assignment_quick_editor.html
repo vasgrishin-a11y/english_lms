@@ -10,6 +10,7 @@ select, textarea и подсказок). Рендерим их тогда, ко�
 <form method="post" action="{% url 'teacher_assignment_quick_edit' assignment.pk %}" enctype="multipart/form-data" style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
     {% csrf_token %}
     <input type="hidden" name="next" value="{% url 'teacher_topic_board' topic.pk %}#assignment-{{ assignment.pk }}">
+    {% if question_examples %}{{ question_examples|json_script:"question-examples" }}{% endif %}
     {% include "lms/form_fields.html" with form=assignment.quick_form %}
     {% if assignment.question_forms %}
     <p class="alert">При сохранении правильных ответов автоматические результаты прошлых работ будут пересчитаны. Ручные оценки сохранятся.</p>
