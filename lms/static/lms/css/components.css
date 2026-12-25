@@ -1947,6 +1947,19 @@ table .grade-col.is-pending::after {
     background: var(--accent-soft);
 }
 
+/* Шаблон не для выбранного типа задания: неактивен (обычно ещё и скрыт). */
+.preset-card.is-incompatible,
+.preset-card[disabled] {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.preset-card.is-incompatible:hover,
+.preset-card[disabled]:hover {
+    border-color: var(--border);
+    box-shadow: none;
+}
+
 .preset-icon {
     display: grid;
     place-items: center;

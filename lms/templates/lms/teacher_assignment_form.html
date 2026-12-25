@@ -65,12 +65,12 @@
 
                 <fieldset class="form-section">
                     <legend>{% icon "sparkles" %}Быстрые шаблоны заданий</legend>
-                    <p class="help-text">Выберите формат — заголовок, условия, тип сдачи и баллы подставятся в форму. Всё можно отредактировать перед сохранением.</p>
+                    <p class="help-text">Сначала выберите тип задания выше: здесь останутся только шаблоны для этого типа, остальные будут недоступны. Заголовок, условия, тип сдачи и баллы выбранного шаблона подставятся в форму — всё можно отредактировать перед сохранением.</p>
                     {% for group in preset_groups %}
-                        <p class="preset-topic">{% if group.kind == 'exam' %}Экзамены · {{ group.label }}{% else %}{{ group.label }}{% endif %}</p>
-                        <div class="preset-grid">
+                        <p class="preset-topic" data-preset-group-heading>{% if group.kind == 'exam' %}Экзамены · {{ group.label }}{% else %}{{ group.label }}{% endif %}</p>
+                        <div class="preset-grid" data-preset-type-group>
                             {% for preset in group.items %}
-                                <button type="button" class="preset-card" data-preset="{{ preset.id }}">
+                                <button type="button" class="preset-card" data-preset="{{ preset.id }}" data-preset-type="{{ preset.fields.assignment_type }}">
                                     <span class="preset-icon">{% icon preset.icon "icon" %}</span>
                                     <span class="preset-text">
                                         <span class="preset-label">{{ preset.label }}</span>
@@ -80,6 +80,8 @@
                             {% endfor %}
                         </div>
                     {% endfor %}
+                    <p class="callout" data-preset-empty hidden>Для выбранного типа быстрых шаблонов пока нет — заполните форму вручную или выберите другой тип задания выше.</p>
+                    <p class="tiny muted" data-preset-filter-hint aria-live="polite"></p>
                     <p class="tiny muted mb-0" data-preset-hint aria-live="polite"></p>
                     <noscript>
                         <p class="tiny muted mb-0">Шаблоны подставляются скриптом: включите JavaScript или заполните поля вручную.</p>

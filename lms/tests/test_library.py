@@ -7,6 +7,8 @@
 вернуться незаметно.
 """
 
+import re
+
 from django.urls import reverse
 from django.utils.html import escape
 
@@ -82,6 +84,46 @@ class FormPresetsTests(LMSCase):
                 # Метки содержат «&» — в HTML они экранируются.
                 self.assertIn(escape(preset["label"]), content)
                 self.assertIn(f'data-preset="{preset["id"]}"', content)
+
+    def test_assignment_form_tags_presets_by_type(self):
+        """Каждая карточка шаблона помечена своим типом задания.
+
+        По ``data-preset-type`` JS оставляет видимыми только шаблоны
+        выбранного типа, остальные скрывает и отключает.
+        """
+        content = self.teacher_client.get(reverse("teacher_assignment_new")).content.decode()
+        tagged = dict(re.findall(r'data-preset="([^"]+)" data-preset-type="([^"]+)"', content))
+        expected = {
+            preset["id"]: preset["fields"]["assignment_type"] for preset in ASSIGNMENT_PRESETS
+        }
+        self.assertEqual(tagged, expected)
+
+    def test_assignment_form_has_preset_type_filter_ui(self):
+        """Подсказка фильтра и пустое состояние для типов без шаблонов."""
+        content = self.teacher_client.get(reverse("teacher_assignment_new")).content.decode()
+        self.assertIn("data-preset-filter-hint", content)
+        self.assertIn("data-preset-empty", content)
+        self.assertIn("Для выбранного типа быстрых шаблонов пока нет", content)
+        self.assertIn("data-preset-group-heading", content)
+        self.assertIn("data-preset-type-group", content)
+
+    def test_preset_filter_js_disables_mismatched_templates(self):
+        """JS: несовпадающие шаблоны скрыты, отключены и не применяются."""
+        from pathlib import Path
+
+        from django.contrib.staticfiles import finders
+
+        js = Path(finders.find("lms/js/lms.js")).read_text(encoding="utf-8")
+        self.assertIn("function syncPresets", js)
+        self.assertIn("[data-preset][data-preset-type]", js)
+        self.assertIn("button.disabled = !matches", js)
+        self.assertIn("button.hidden = !matches", js)
+        self.assertIn('classList.toggle("is-incompatible"', js)
+        self.assertIn("data-preset-empty", js)
+        self.assertIn("syncPresets(selectedType())", js)
+        # Guard в обработчике клика: шаблон другого типа не применяется.
+        self.assertIn("if (button.disabled) return;", js)
+        self.assertIn("currentType !== presetType", js)
 
     def test_assignment_form_shows_expected_vs_submitted(self):
         self.submit()

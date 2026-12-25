@@ -1876,6 +1876,19 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"), function (button) {
       button.setAttribute("aria-pressed", "false");
       button.addEventListener("click", function () {
+        // Шаблон не для выбранного типа задания не применяется никогда:
+        // карточки для другого типа скрыты и отключены (см. syncPresets),
+        // а эта проверка страхует от программного клика.
+        if (button.disabled) return;
+        var presetType = button.getAttribute("data-preset-type");
+        var typeField = form.elements.assignment_type;
+        if (presetType && typeField && typeof typeField.length === "number") {
+          var currentType = "";
+          Array.prototype.forEach.call(typeField, function (input) {
+            if (input.checked) currentType = input.value;
+          });
+          if (currentType && currentType !== presetType) return;
+        }
         var item = findPreset(button.getAttribute("data-preset"));
         if (!item) return;
         if (hasContent() && !window.confirm("Заменить введённые данные шаблоном?")) return;
@@ -2166,10 +2179,71 @@
       });
     }
 
+    /* ── Быстрые шаблоны по типу задания ─────────────────────
+     * Показываем только шаблоны выбранного типа: остальные карточки
+     * скрыты и отключены (disabled), чтобы клик по ним не мог молча
+     * перебить тип задания своим assignment_type. Тип не выбран —
+     * показываем всё. Для типов без шаблонов (файл, карточки,
+     * материалы) есть отдельное пустое состояние.
+     */
+    var presetButtons = form.querySelectorAll("[data-preset][data-preset-type]");
+    var presetGrids = form.querySelectorAll("[data-preset-type-group]");
+    var presetHint = form.querySelector("[data-preset-filter-hint]");
+    var presetEmpty = form.querySelector("[data-preset-empty]");
+    var typeLabels = {};
+    if (typeField && typeof typeField.length === "number") {
+      Array.prototype.forEach.call(typeField, function (input) {
+        var label = input.closest ? input.closest("label") : null;
+        typeLabels[input.value] = label ? label.textContent.trim() : input.value;
+      });
+    }
+
+    function syncPresets(type) {
+      if (!presetButtons.length) return;
+      var visible = 0;
+      Array.prototype.forEach.call(presetButtons, function (button) {
+        var matches = !type || button.getAttribute("data-preset-type") === type;
+        button.hidden = !matches;
+        button.disabled = !matches;
+        button.classList.toggle("is-incompatible", !matches);
+        if (!matches) button.setAttribute("aria-pressed", "false");
+        if (matches) visible += 1;
+      });
+      Array.prototype.forEach.call(presetGrids, function (grid) {
+        var hasVisible = grid.querySelectorAll("[data-preset-type]:not([hidden])").length > 0;
+        grid.hidden = !hasVisible;
+        var heading = grid.previousElementSibling;
+        if (heading && heading.hasAttribute("data-preset-group-heading")) {
+          heading.hidden = !hasVisible;
+        }
+      });
+      if (presetEmpty) presetEmpty.hidden = visible !== 0;
+      if (presetHint) {
+        var total = presetButtons.length;
+        var label = typeLabels[type] || type;
+        if (!type) {
+          presetHint.textContent = "Показаны все шаблоны: " + total + ".";
+        } else if (!visible) {
+          presetHint.textContent =
+            "Для типа «" + label + "» быстрых шаблонов пока нет — заполните форму вручную.";
+        } else {
+          presetHint.textContent =
+            "Для типа «" +
+            label +
+            "»: " +
+            visible +
+            " из " +
+            total +
+            " шаблонов. Остальные скрыты — они подставляют другой тип сдачи.";
+        }
+      }
+    }
+
     function onTypeChange() {
       var type = selectedType();
       applySkills(type);
       syncPanels(type);
+      syncPresets(type);
     }
 
     if (typeField) {
@@ -2193,6 +2267,7 @@
       });
     }
     syncPanels(selectedType());
+    syncPresets(selectedType());
   }
 
   function typeahead() {
